@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>PrimeTopUp</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#0b0b0b;color:white}
+
+header{
+padding:15px;
+background:#111;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+h1{color:gold}
+
+.container{padding:15px}
+
+.card{
+background:#1a1a1a;
+padding:12px;
+margin:10px 0;
+border-radius:8px;
+}
+
+.pack{
+padding:10px;
+background:#111;
+margin:5px 0;
+cursor:pointer;
+display:flex;
+justify-content:space-between;
+}
+
+input{width:100%;padding:10px;margin:5px 0}
+
+button{padding:10px;border:none;cursor:pointer;font-weight:bold}
+
+.btn{background:gold;color:black;width:100%}
+
+/* LOGIN + ADMIN */
+#loginBox,#adminPanel{
+display:none;
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+background:#111;
+z-index:9999;
+overflow:auto;
+padding:20px;
+}
+
+/* NOTIF */
+#notifPanel{
+display:none;
+position:fixed;
+top:60px;
+right:10px;
+background:#222;
+padding:10px;
+width:250px;
+z-index:9999;
+}
+
+/* TRACK */
+#trackBox{
+display:none;
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+background:black;
+z-index:9999;
+text-align:center;
+padding-top:120px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>💎 PrimeTopUp</h1>
+
+<div>
+<button onclick="openTrack()">📦 تتبع</button>
+<button onclick="toggleNotif()">⋮</button>
+<button onclick="openAdmin()">Admin</button>
+</div>
+
+</header>
+
+<div class="container" id="home">
+
+<!-- 💎 GEMS -->
+<div class="card">
+<h3>💎 الجواهر</h3>
+
+<div class="pack" onclick="setPack('100+10',300)">100+10 — 300 دج</div>
+<div class="pack" onclick="setPack('200+20',600)">200+20 — 600 دج</div>
+<div class="pack" onclick="setPack('310+31',900)">310+31 — 900 دج</div>
+<div class="pack" onclick="setPack('530+53',1500)">530+53 — 1500 دج</div>
+<div class="pack" onclick="setPack('1080+108',3000)">1080+108 — 3000 دج</div>
+<div class="pack" onclick="setPack('2200+220',6000)">2200+220 — 6000 دج</div>
+<div class="pack" onclick="setPack('5600+560',15000)">5600+560 — 15000 دج</div>
+
+</div>
+
+<!-- 🎁 MEMBERSHIPS -->
+<div class="card">
+<h3>🎁 العضويات</h3>
+
+<div class="pack" onclick="setPack('Weekly',650)">الأسبوعية — 650 دج</div>
+<div class="pack" onclick="setPack('Monthly',3200)">الشهرية — 3200 دج</div>
+<div class="pack" onclick="setPack('Booyah Pass',600)">بويا باس — 600 دج</div>
+
+</div>
+
+<!-- ORDER -->
+<div class="card">
+<h3>📩 الطلب</h3>
+
+<input id="playerId" placeholder="Player ID">
+<input id="username" placeholder="Username">
+<input id="pack" placeholder="Pack" readonly>
+<input type="file" id="proof">
+
+<button class="btn" onclick="send()">إرسال الطلب</button>
+</div>
+
+</div>
+
+<!-- LOGIN -->
+<div id="loginBox">
+<h2>🔐 دخول الأدمين</h2>
+<input id="adminPass" type="password">
+<br><br>
+<button onclick="checkAdmin()">دخول</button>
+<button onclick="closeAdmin()">إغلاق</button>
+</div>
+
+<!-- ADMIN -->
+<div id="adminPanel">
+<h2>📋 سجل الطلبات</h2>
+<div id="orders"></div>
+<button onclick="closeAdmin()" style="background:red;color:white;margin-top:10px">إغلاق</button>
+</div>
+
+<!-- NOTIF -->
+<div id="notifPanel"></div>
+
+<!-- TRACK -->
+<div id="trackBox">
+<h2 style="color:gold">📦 تتبع الطلب</h2>
+
+<input id="trackId" placeholder="أدخل Player ID" style="padding:10px;width:80%">
+
+<br><br>
+
+<button onclick="checkTrack()" style="padding:10px;background:gold">بحث</button>
+<button onclick="closeTrack()" style="padding:10px">إغلاق</button>
+
+<p id="trackResult" style="margin-top:20px;color:white"></p>
+</div>
+
+<script>
+
+const ADMIN_PASSWORD="Pt2026#Secure";
+
+let orders=JSON.parse(localStorage.getItem("orders"))||[];
+let notifications=JSON.parse(localStorage.getItem("notif"))||[];
+
+function save(){
+localStorage.setItem("orders",JSON.stringify(orders));
+localStorage.setItem("notif",JSON.stringify(notifications));
+}
+
+/* PACK */
+function setPack(n,p){
+document.getElementById("pack").value=n+" - "+p+" دج";
+}
+
+/* SEND */
+function send(){
+
+let playerId=document.getElementById("playerId").value;
+let username=document.getElementById("username").value;
+let pack=document.getElementById("pack").value;
+
+if(!playerId||!username||!pack){
+alert("املأ البيانات");
+return;
+}
+
+let file=document.getElementById("proof").files[0];
+let proof=file?file.name:"بدون صورة";
+
+orders.push({
+id:Date.now(),
+playerId,
+username,
+pack,
+proof,
+status:"في الانتظار"
+});
+
+save();
+addNotif("⚡ طلب جديد وصل");
+
+alert("✔ تم إرسال الطلب");
+}
+
+/* ADMIN */
+function openAdmin(){
+document.getElementById("loginBox").style.display="block";
+}
+
+function checkAdmin(){
+let pass=document.getElementById("adminPass").value;
+
+if(pass===ADMIN_PASSWORD){
+document.getElementById("loginBox").style.display="none";
+document.getElementById("adminPanel").style.display="block";
+render();
+}else alert("❌ خطأ");
+}
+
+function closeAdmin(){
+document.getElementById("adminPanel").style.display="none";
+document.getElementById("loginBox").style.display="none";
+}
+
+/* RENDER */
+function render(){
+let html="";
+orders.forEach((o,i)=>{
+html+=`
+<div class="card">
+<p>🆔 ${o.playerId}</p>
+<p>👤 ${o.username}</p>
+<p>💎 ${o.pack}</p>
+<p>📷 ${o.proof}</p>
+<p>📌 ${o.status}</p>
+
+<button onclick="update(${i},'تم الشحن')">✔ قبول</button>
+<button onclick="update(${i},'مرفوض')">❌ رفض</button>
+</div>
+`;
+});
+document.getElementById("orders").innerHTML=html;
+}
+
+/* UPDATE */
+function update(i,s){
+orders[i].status=s;
+save();
+render();
+}
+
+/* NOTIF */
+function addNotif(t){
+notifications.push(t);
+save();
+}
+
+/* TRACK SYSTEM */
+function openTrack(){
+document.getElementById("trackBox").style.display="block";
+}
+
+function closeTrack(){
+document.getElementById("trackBox").style.display="none";
+document.getElementById("trackResult").innerText="";
+}
+
+function checkTrack(){
+
+let id=document.getElementById("trackId").value;
+
+let found=orders.filter(o=>o.playerId===id);
+
+if(found.length===0){
+document.getElementById("trackResult").innerText="❌ لا يوجد طلب";
+return;
+}
+
+let text="";
+
+found.forEach(o=>{
+text+=`
+💎 ${o.pack}
+📌 الحالة: ${o.status}
+
+`;
+});
+
+document.getElementById("trackResult").innerText=text;
+}
+
+function toggleNotif(){
+document.getElementById("notifPanel").style.display="block";
+}
+
+</script>
+
+</body>
+</html>
